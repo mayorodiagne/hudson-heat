@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#160a24">
+<title>HUDSON HEAT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23180a2a'/%3E%3Cpath d='M7 7v18M16 7v18M7 16h9M20 7h6M23 7v18' stroke='%23ff2d8a' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="c" aria-label="Vue du jeu"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" class="hidden">
+  <div id="h-left">
+    <div class="lbl">SCORE</div><div id="score">0</div>
+    <div id="combo"><span id="combo-x">COMBO x1</span><i id="combo-bar"></i></div>
+  </div>
+  <div id="h-top">
+    <div id="time">0:00</div><div id="time-sub"></div>
+    <div id="aim"><div id="arrow"><svg viewBox="-50 -50 100 100"><path d="M0 -44 L34 20 L0 4 L-34 20 Z"/></svg></div><div id="dist"></div></div>
+  </div>
+  <div id="h-right">
+    <div id="info-cavale"><div class="lbl">RECHERCHÉ</div><div id="stars"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></div><div id="cop-state"></div></div>
+    <div id="info-traque"><div class="lbl" id="fug-lbl">FUGITIF Nº 1</div><div id="hp"><i></i></div><div id="fug-state"></div></div>
+    <div id="info-duel"><div id="pos"><b>6</b><sup>e</sup><small>/6</small></div><div id="lap" class="lbl"></div></div>
+  </div>
+  <canvas id="map" width="440" height="440"></canvas>
+  <ol id="rank" aria-label="Classement en direct"></ol>
+  <div id="speedo">
+    <svg viewBox="0 0 200 200"><path id="arc-bg" d="M38.9 161.1 A86.5 86.5 0 1 1 161.1 161.1"/><path id="arc" pathLength="100" d="M38.9 161.1 A86.5 86.5 0 1 1 161.1 161.1"/><path id="arc2-bg" d="M51.6 148.4 A68.5 68.5 0 1 1 148.4 148.4"/><path id="arc2" pathLength="100" d="M51.6 148.4 A68.5 68.5 0 1 1 148.4 148.4"/></svg>
+    <div id="speed">0</div><div id="kmh">km/h</div><div id="nitro-lbl">NITRO</div>
+  </div>
+  <div id="pops"></div>
+  <div id="big"></div>
+  <div id="warn"><span id="warn-t"></span><i></i></div>
+</div>
+
+<div id="touch" class="hidden">
+  <button id="t-pause" data-act="pause" aria-label="Pause">II</button>
+  <div class="pad l"><button data-k="left" aria-label="Gauche">◀</button><button data-k="right" aria-label="Droite">▶</button></div>
+  <div class="pad r"><button data-k="up" class="s">▲<small>GAZ</small></button><button data-k="hand" class="s">⟲<small>DRIFT</small></button><button data-k="down" class="s">▼<small>FREIN</small></button><button data-k="nitro" class="n">N₂O<small>NITRO</small></button></div>
+</div>
+
+<section id="title" class="screen hidden">
+  <header><h1><span class="l1">HUDSON</span><span class="l2">HEAT</span></h1><p class="tag">Moto. Néons. Gros sauts.</p></header>
+  <div id="cards" role="listbox" aria-label="Modes de jeu">
+    <button class="card" data-mode="cavale"><em>1</em><h2>CAVALE</h2><p>Semez la police de checkpoint en checkpoint avant la fin du chrono.</p><div class="rec">Record <b></b></div></button>
+    <button class="card" data-mode="traque"><em>2</em><h2>TRAQUE</h2><p>Motard de la police : percutez le fugitif ou collez à son sillage.</p><div class="rec">Record <b></b></div></button>
+    <button class="card" data-mode="duel"><em>3</em><h2>DUEL</h2><p>Course de rue contre 5 rivaux. Les coups d’épaule sont permis.</p><div id="courses"></div><div class="rec">Record <b></b></div></button>
+  </div>
+  <div class="niveaux" role="group" aria-label="Niveau de difficulté"></div>
+  <div id="keys"></div>
+  <div id="version"></div>
+</section>
+
+<section id="pause" class="screen hidden"><h2 class="neon">PAUSE</h2><div class="btns"><button data-act="resume">Reprendre <kbd>P</kbd></button><button data-act="restart">Recommencer <kbd>Entrée</kbd></button><button data-act="menu">Menu principal <kbd>⌫</kbd></button><button data-act="mute" id="b-mute">Couper le son <kbd>M</kbd></button></div><div id="keys2"></div></section>
+
+<section id="end" class="screen hidden"><div class="panel"><h2 class="neon" id="e-title"></h2><p id="e-detail"></p>
+  <div id="e-score"><span class="lbl">SCORE</span><b></b></div><div id="e-rec"></div><dl id="e-stats"></dl>
+  <div class="niveaux" role="group" aria-label="Niveau de difficulté"></div>
+  <div class="btns row"><button data-act="restart" class="main">Rejouer <kbd>Entrée</kbd></button><button data-act="menu">Menu <kbd>Échap</kbd></button></div></div></section>
+
+<div id="loading"><div><b>HUDSON HEAT</b><span id="load-t">La ville s’allume…</span></div></div>
+<noscript>JavaScript est nécessaire pour jouer.</noscript>
+<script>
+// Dernier recours : si un fichier ne charge pas ou si le navigateur est trop ancien, le dire à l’écran plutôt que de rester sur le chargement.
+addEventListener('error', function (e) { var l = document.getElementById('loading'), t = document.getElementById('load-t'); if (l && !/out|hidden/.test(l.className)) t.textContent = 'Le jeu n’a pas pu démarrer : ' + (e.message || 'fichier introuvable ' + ((e.target && (e.target.src || e.target.href)) || '')); }, true);
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
