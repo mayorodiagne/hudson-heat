@@ -37,7 +37,7 @@ export class Hud {
   t(id, v) { if (this.txt[id] !== v) { this.txt[id] = v; this.el[id].textContent = v; } }
   cls(el, c, on) { if (el.classList.contains(c) !== on) el.classList.toggle(c, on); }
 
-  show(name) { for (const s of ['title', 'pause', 'end']) this.cls(this.el[s], 'hidden', s !== name); this.cls(this.el.hud, 'hidden', name === 'title'); if (name === 'title') this.refreshRecords(); }
+  show(name) { for (const s of ['title', 'pause', 'end', 'son']) if (this.el[s]) this.cls(this.el[s], 'hidden', s !== name); this.cls(this.el.hud, 'hidden', name === 'title'); if (name === 'title') this.refreshRecords(); }
   setNiveau(n) { this.niveau = n > 5 ? 1 : n < 1 ? 5 : n; stockage.set('niveau', this.niveau); for (const d of this.nivEls) { for (const b of d.querySelectorAll('button')) { const on = Number(b.dataset.niveau) === this.niveau; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } d.querySelector('b').textContent = NIVEAUX[this.niveau - 1].nom; } this.refreshRecords(); }
   refreshRecords() { for (const c of this.el.cards.children) { const r = records.get(c.dataset.mode, this.niveau); c.querySelector('.rec b').textContent = r ? nf.format(r) : 'à établir'; } }
   select(i) { this.sel = (i + 3) % 3; [...this.el.cards.children].forEach((c, k) => { c.classList.toggle('sel', k === this.sel); c.setAttribute('aria-selected', k === this.sel); }); this.setCourse(this.course); }

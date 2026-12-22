@@ -28,7 +28,7 @@ const ECO = [{ loin: 560, portee: 1, trafic: 72, part: 1 }, { loin: 380, portee:
 
 function boot() {
   const stage = new Stage(document.getElementById('c'), isTouch || TV ? 2 : 0, TV), city = buildCity(), game = new Game(city), view = buildCityMesh(stage.scene, city), dyn = new Dynamic(stage.scene, game, stage.cam), fx = new Effects(stage.scene, stage.cam);
-  const cam = new ChaseCam(stage.cam, city.w), attract = new Attract(stage.cam, city.w), hud = new Hud(game), audio = new Audio(), input = new Input();
+  const cam = new ChaseCam(stage.cam, city.w), attract = new Attract(stage.cam, city.w), hud = new Hud(game), audio = new Audio(TV), input = new Input();
   const app = { stage, city, game, view, dyn, fx, cam, attract, hud, audio, input, screen: 'title', paused: false, manual: false, time: 0, acc: 0, lastMode: 'cavale', lastOpt: {} };
   stage.onSize = (h, a) => fx.setSize(h, a, view.uH); dyn.preload(); stage.resize(); addEventListener('resize', () => stage.resize()); game.input = input; input.attach();
 
@@ -86,6 +86,7 @@ function boot() {
   app.pause = (on) => { if (app.screen !== 'play' || app.endR || app.paused === on) return; app.paused = on; hud.show(on ? 'pause' : 'play'); input.clear(); audio.duck(on); };
   app.mute = () => { audio.setMuted(!audio.muted); lblMute(); };
   const lblMute = () => { document.getElementById('b-mute').firstChild.textContent = audio.muted ? 'Activer le son ' : 'Couper le son '; }; lblMute();
+  app.son = () => { hud.show('son'); };
   app.launch = (mode) => app.start(mode, { niveau: hud.niveau, ...(mode === 'duel' ? { course: hud.course } : {}) });
 
   input.onAny = () => audio.unlock();
@@ -108,7 +109,7 @@ function boot() {
     const nv = e.target.closest('[data-niveau]'); if (nv) { hud.setNiveau(Number(nv.dataset.niveau)); audio.ui(); nv.blur(); return; }
     const co = e.target.closest('#courses span'); if (co) { hud.select(2); hud.setCourse(Number(co.dataset.course)); audio.ui(); return; }
     const c = e.target.closest('.card'); if (c) { hud.select([...hud.el.cards.children].indexOf(c)); app.launch(c.dataset.mode); return; }
-    const b = e.target.closest('[data-act]'); if (!b) return; audio.ui(); ({ pause: () => app.pause(true), resume: () => app.pause(false), restart: app.restart, menu: app.menu, mute: app.mute, replace: () => { app.pause(false); game.manualRespawn(); } })[b.dataset.act]();
+    const b = e.target.closest('[data-act]'); if (!b) return; audio.ui(); ({ pause: () => app.pause(true), resume: () => app.pause(false), restart: app.restart, menu: app.menu, mute: app.mute, son: app.son, replace: () => { app.pause(false); game.manualRespawn(); } })[b.dataset.act]();
   });
   for (const c of hud.el.cards.children) c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hud.select([...hud.el.cards.children].indexOf(c)); });
   if (isTouch) {
@@ -132,7 +133,7 @@ function boot() {
       const cop = game.mode.id === 'traque' ? p : dyn.nearDist < 80 ? dyn.nearCop : null; fx.police(cop ? cop.x : 0, cop ? cop.y : 0, cop ? cop.z : 0, !!cop && !game.demo, app.time, cop ? cop.yaw : 0, cop === p ? 0.17 : 1);
     }
     view.update(app.time, stage.cam.position, lightPhase(game.traffic.time, true), lightPhase(game.traffic.time, false));
-    if (app.screen !== 'title') hud.update(cam.yaw); audio.update(game, app.screen === 'play' && !app.paused && !app.endR, real); stage.render();
+    if (app.screen !== 'title') hud.update(cam.yaw); audio.update(game, app.screen === 'play' && !app.paused && !app.endR, real); if (TV) app.nav.veille(); stage.render();
   };
   app.simulate = (real) => {
     if (app.paused) return; game.updateSlow(real);

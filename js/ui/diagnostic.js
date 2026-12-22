@@ -6,11 +6,13 @@ import { TV } from '../core/plateforme.js';
 const infosGL = () => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return { v: 'WebGL 2 : ABSENT', r: '' }; const x = g.getExtension('WEBGL_debug_renderer_info'), r = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); const p = g.getExtension('WEBGL_lose_context'); if (p) p.loseContext(); return { v: 'WebGL 2 : oui', r }; } catch (e) { return { v: 'WebGL 2 : erreur ' + e.message, r: '' }; } };
 const chrome = () => (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?';
 
+const son = (A) => { const e = A.etat(); return `son ${e.moteur} · ${e.niveau.toFixed(2)}${e.muet ? ' · COUPÉ' : ''}<br>sortie ${e.sortie} · lecteur ${e.lecteur}`; };
+
 export function afficheFps(app) {
   const d = document.createElement('div'); d.id = 'diag'; document.body.append(d); const gl = infosGL(), s = app.stage; let n = 0, t0 = performance.now(), last = t0, pire = 0;
   const f = (t) => {
     requestAnimationFrame(f); n++; pire = Math.max(pire, t - last); last = t; if (t - t0 < 500) return; const c = s.r.domElement, i = s.r.info.render;
-    d.innerHTML = `<b>${((n * 1000) / (t - t0)).toFixed(0)} images/s</b><br>pire image ${pire.toFixed(0)} ms<br>qualité ${s.level} · éco ${s.eco}<br>rendu ${c.width} × ${c.height}<br>page ${innerWidth} × ${innerHeight} (dpr ${devicePixelRatio})<br>${i.calls} appels · ${Math.round(i.triangles / 1000)} k triangles<br><small></small>`;
+    d.innerHTML = `<b>${((n * 1000) / (t - t0)).toFixed(0)} images/s</b><br>pire image ${pire.toFixed(0)} ms<br>qualité ${s.level} · éco ${s.eco}<br>rendu ${c.width} × ${c.height}<br>page ${innerWidth} × ${innerHeight} (dpr ${devicePixelRatio})<br>${i.calls} appels · ${Math.round(i.triangles / 1000)} k triangles<br>${son(app.audio)}<br><small></small>`;
     d.lastChild.textContent = `v${VERSION} · ${TV ? 'mode TV' : 'mode normal'} · Chrome ${chrome()} · ${gl.r}`; n = 0; t0 = t; pire = 0;
   }; requestAnimationFrame(f);
 }
