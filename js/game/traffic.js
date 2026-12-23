@@ -10,7 +10,7 @@ const OFF = 0, DRIVE = 1, TURN = 2, KNOCK = 3, PARK = 4;
 
 export class Traffic {
   constructor(city, rng, count = 72, blockers = 5) {
-    this.city = city; this.w = city.w; this.rng = rng; this.cars = []; this.nMoving = count; this.limite = count; this.tick = 0; this.time = 0;
+    this.city = city; this.w = city.w; this.rng = rng; this.cars = []; this.nMoving = count; this.limite = count; this.vide = false; this.tick = 0; this.time = 0;
     this.nx = 0; this.nz = 0;
     for (let i = 0; i < count + blockers; i++) {
       const u = i / count, type = i >= count ? POLICE_TYPE : u < 0.42 ? 0 : u < 0.74 ? 1 : u < 0.86 ? 2 : u < 0.94 ? 3 : 4, d = DIM[type];
@@ -29,7 +29,7 @@ export class Traffic {
 
   // Fait apparaître une voiture sur une voie, entre dmin et dmax du joueur et jamais sous ses yeux.
   spawn(c, fx, fz, dmin, dmax, hidden, yaw) {
-    if (this.limite < this.nMoving && (c.i * 7) % this.nMoving >= this.limite) { c.st = OFF; c.x = c.z = -9999; this._save(c); return false; } // trafic réduit (TV)
+    if (this.vide || (this.limite < this.nMoving && (c.i * 7) % this.nMoving >= this.limite)) { c.st = OFF; c.x = c.z = -9999; this._save(c); return false; } // trafic réduit (TV)
     const R = this.city.roads, rng = this.rng;
     for (let k = 0; k < 40; k++) {
       const r = R[Math.floor(rng() * R.length)], s = rng.range(18, r.len - 18), dir = rng() < 0.5 ? 1 : -1, lane = r.av ? (rng() < 0.5 ? 0 : 1) : 0;

@@ -11,6 +11,8 @@ import { clamp, makeRng, wrap, hyp } from '../core/util.js';
 import { Cavale } from './modes/cavale.js';
 import { Traque } from './modes/traque.js';
 import { Duel } from './modes/duel.js';
+import { Ecole } from './modes/ecole.js';
+import { Aide } from './aide.js';
 
 import { NIVEAUX, borneNiveau } from './niveaux.js';
 
@@ -28,8 +30,8 @@ export class Game {
     for (let i = 0; i < MAX_BIKES; i++) { const v = new Vehicle(this.w, BIKE, this._hooks(false)); v.id = i + 1; const b = { i, v, d: new Driver(v, city), on: false, hit: 0, skin: 'r' + i }; v.owner = b; this.bikes.push(b); }
     this.traffic = new Traffic(city, this.rng); this.props = new Props(city, this.rng); this.police = new Police(this);
     this.others = [this.player]; this.beacons = [{ on: false, x: 0, z: 0, r: 13, kind: 'cp', y: 0 }, { on: false, x: 0, z: 0, r: 13, kind: 'next', y: 0 }];
-    this.modes = { cavale: new Cavale(this), traque: new Traque(this), duel: new Duel(this) }; this.mode = this.modes.cavale;
-    this.hidden = this.hidden.bind(this); this.respawnCool = 0; this.bust = 0; this.lock = 0; this.jumpBig = false; this.niveau = 3; this.diff = NIVEAUX[2];
+    this.modes = { cavale: new Cavale(this), traque: new Traque(this), duel: new Duel(this), ecole: new Ecole(this) }; this.mode = this.modes.cavale;
+    this.hidden = this.hidden.bind(this); this.respawnCool = 0; this.bust = 0; this.lock = 0; this.jumpBig = false; this.niveau = 3; this.diff = NIVEAUX[2]; this.guide = new Aide(this.w, city); this.aide = false;
   }
 
   emit(type, x = 0, y = 0, z = 0, p = 0, o = null) { if (this.listener) this.listener(type, x, y, z, p, o); }
@@ -41,7 +43,7 @@ export class Game {
     this.city.rand = this.rng; this.mode = this.modes[modeId]; this.state = 'play'; this.result = null; this.time = 0; this.tick = 0; this.timeScale = 1; this.slowT = 0; this.lock = 0; this.bust = 0; this.respawnCool = 0; this.jumpBig = false;
     this.score.reset(); this.props.reset(); this.police.reset(); this.pilot.clear(); this._replan = 0; this._pilotKey = null; this.others.length = 1; this.slowTo = 1; this.beacons[0].on = this.beacons[1].on = false;
     for (const b of this.bikes) { b.on = false; b.hit = 0; b.combo = 0; b.last = -9; b.d.cornerV = 27; b.d.useNitro = false; b.v.reset(-9999, -9999, 0, 0, 0); b.d.clear(); b.d.lane = 0; }
-    this.player.reset(0, 0, 0, 0);
+    this.player.reset(0, 0, 0, 0); this.traffic.vide = false;
     this.mode.init(opt);
     this.traffic.reset(this.player.x, this.player.z, this.player.yaw);
     for (const b of this.bikes) if (b.on) this.traffic.freeNear(b.v.x, b.v.z, 14);
@@ -64,7 +66,7 @@ export class Game {
     const dt = DT, p = this.player; this.tick++; this.time += dt;
     if (this.lock > 0) { this.lock -= dt; if (this.lock <= 0) this.emit('partez'); }
     // commandes
-    if (this.autopilot) this._autopilot(dt); else if (this.input) this.input.apply(p.in, p.grounded);
+    if (this.autopilot) this._autopilot(dt); else if (this.input) { this.input.apply(p.in, p.grounded); if (this.aide || this.mode.aide) this.guide.applique(p); }
     if (this.lock > 0) { const i = p.in; i.steer = i.brake = i.hand = i.nitro = 0; i.throttle = 0; p.speed = 0; }
     p.step(dt);
     if (this.respawnCool > 0) this.respawnCool -= dt;
@@ -125,15 +127,15 @@ export class Game {
   _hooks(isP) {
     const g = this;
     return {
-      takeoff(v, ramp) { if (!isP) return; g.jumpBig = false; if (!ramp) return; const air = (2 * v.vy) / (24 * v.lowG); g.emit('envol', v.x, v.y, v.z, air); if (ramp.mega && v.speed > 55) { g.slow(0.3, 1.5); g.jumpBig = true; } else if (air > 1.38) { g.slow(0.45, 0.42); g.jumpBig = true; } },
+      takeoff(v, ramp) { if (!isP) return; g.jumpBig = false; if (g.mode.onEnvol) { g.mode.onEnvol(ramp); return; } if (!ramp) return; const air = (2 * v.vy) / (24 * v.lowG); g.emit('envol', v.x, v.y, v.z, air); if (ramp.mega && v.speed > 55) { g.slow(0.3, 1.5); g.jumpBig = true; } else if (air > 1.38) { g.slow(0.45, 0.42); g.jumpBig = true; } },
       land(v, t, dist, flips, spins, kind, hit) {
         g.emit('atterri', v.x, v.y, v.z, hit, v); if (!isP) return;
         const st = g.score.stats; if (dist > 12 && v.lastRamp !== undefined) { st.jumps++; if (dist > st.longestJump) st.longestJump = dist; if (t > st.bestAir) st.bestAir = t; }
         if (flips) g.trick(kind, flips); if (spins) g.trick('spin', spins);
-        if (dist > 120 && g.wasMega) g.trick('mega'); else if (dist > 25) g.trick('jump', 1, dist); g.wasMega = false;
+        if (dist > 120 && g.wasMega) g.trick('mega'); else if (dist > 25) g.trick('jump', 1, dist); g.wasMega = false; if (g.mode.onLand) g.mode.onLand(t, dist, flips, spins, kind);
       },
       flip(v, kind, n) { if (isP) g.emit('rotation', v.x, v.y, v.z, n, kind); },
-      crash(v, why) { g.emit('chute', v.x, v.y + 0.5, v.z, 1, v); if (isP) { g.score.stats.crashes++; g.score.break(); g.wasMega = false; g.slow(0.5, 0.25); } },
+      crash(v, why) { g.emit('chute', v.x, v.y + 0.5, v.z, 1, v); if (isP) { g.score.stats.crashes++; g.score.break(); g.wasMega = false; g.slow(0.5, 0.25); if (g.mode.onChute) g.mode.onChute(); } },
       splash(v) { g.emit('plouf', v.x, 0, v.z, 1, v); if (isP) { g.score.stats.crashes++; g.score.break(); g.wasMega = false; } },
       wall(v, imp, nx, nz, again) { if (!again || imp > 6) g.emit('mur', v.x - nx * 0.6, v.y + 0.6, v.z - nz * 0.6, imp, v); else g.emit('frotte', v.x - nx * 0.6, v.y + 0.5, v.z - nz * 0.6, imp, v); if (isP && imp > 12) g.score.break(); },
       respawn(v) { g.respawn(v); },
@@ -153,10 +155,10 @@ export class Game {
       for (const o of OFF) { const x = r.a.x + r.dx * tt - r.dz * o, z = r.a.z + r.dz * tt + r.dx * o, y = r.bridge ? this.w.ground(x, z, 30, 0) : 0; if ((r.bridge && Math.abs(o) < 7) || (this.w.isFree(x, z, y, 1.6) && this.w.isFree(x + r.dx * s * 12, z + r.dz * s * 12, 0, 1.6) && this.w.isFree(x + r.dx * s * 24, z + r.dz * s * 24, 0, 1.2))) { bx = x; bz = z; by = y; found = true; break; } } }
     const nitro = v.nitro, power = v.power; v.reset(bx, bz, yaw, 17, by); v.nitro = nitro; v.power = power; v.invuln = 2.2;
     this.traffic.freeNear(bx + r.dx * s * 8, bz + r.dz * s * 8, 20);
-    if (v.isPlayer) { this.respawnCool = 1.5; this.pilot.clear(); this._replan = 0; this._lx = bx; this._lz = bz; this.emit('retour', bx, by, bz); for (const k of this.police.cops) if (k.on && (k.v.x - bx) ** 2 + (k.v.z - bz) ** 2 < 100) { k.v.speed *= 0.2; k.v.shoveX = (k.v.x - bx) * 2; k.v.shoveZ = (k.v.z - bz) * 2; } }
+    if (v.isPlayer) { this.respawnCool = 1.5; this.pilot.clear(); this._replan = 0; this._lx = bx; this._lz = bz; this.emit('retour', bx, by, bz); for (const k of this.police.cops) if (k.on && (k.v.x - bx) ** 2 + (k.v.z - bz) ** 2 < 100) { k.v.speed *= 0.2; k.v.shoveX = (k.v.x - bx) * 2; k.v.shoveZ = (k.v.z - bz) * 2; } if (this.mode.onRespawn) this.mode.onRespawn(); }
     else if (v.owner) { this.mode.onBikeRespawn && this.mode.onBikeRespawn(v.owner); }
   }
-  manualRespawn() { if (this.state !== 'play' || this.respawnCool > 0 || this.player.crashed || this.lock > 0) return; this.score.break(); this.respawn(this.player); }
+  manualRespawn() { if (this.state !== 'play' || this.respawnCool > 0 || this.player.crashed || this.lock > 0) return; this.score.break(); this.respawn(this.player); if (this.mode.onReplace) this.mode.onReplace(); }
 
   // ---------- collisions entre véhicules ----------
   _collisions(dt) {

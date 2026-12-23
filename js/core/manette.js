@@ -4,9 +4,9 @@ import { stockage } from './stockage.js';
 // Une commande est une liste de sources : 'b7' bouton 7 ; 'a0-' axe 0 vers le négatif ; 't5' axe 5 au repos à -1 (gâchette) ; 'c-', 'c+', 'd-', 'd+' croix directionnelle.
 const DIR = { gauche: ['a0-', 'c-'], droite: ['a0+', 'c+'], haut: ['a1-', 'd-'], bas: ['a1+', 'd+'] };
 const PLANS = {
-  standard: { gaz: ['b7', 'b0'], frein: ['b6'], nitro: ['b2', 'b5'], derape: ['b1', 'b4'], replace: ['b3'], pause: ['b9'], ok: ['b0'], retour: ['b1'], gauche: ['a0-', 'b14'], droite: ['a0+', 'b15'], haut: ['a1-', 'b12'], bas: ['a1+', 'b13'] },
-  android: { gaz: ['b9', 'b0'], frein: ['b8'], nitro: ['b3', 'b7'], derape: ['b1', 'b6'], replace: ['b4'], pause: ['b11'], ok: ['b0'], retour: ['b1'], ...DIR }, // numérotation Linux/Android : A B C X Y Z L1 R1 L2 R2 Select Start
-  pc: { gaz: ['b7', 'b2'], frein: ['b6'], nitro: ['b3', 'b5'], derape: ['b1', 'b4'], replace: ['b0'], pause: ['b9'], ok: ['b2'], retour: ['b1'], ...DIR }, // vieux modèles USB à 12 boutons
+  standard: { gaz: ['b7', 'b0'], frein: ['b6'], nitro: ['b2', 'b5'], derape: ['b1', 'b4'], replace: ['b3'], pause: ['b9'], select: ['b8'], ok: ['b0'], retour: ['b1'], gauche: ['a0-', 'b14'], droite: ['a0+', 'b15'], haut: ['a1-', 'b12'], bas: ['a1+', 'b13'] },
+  android: { gaz: ['b9', 'b0'], frein: ['b8'], nitro: ['b3', 'b7'], derape: ['b1', 'b6'], replace: ['b4'], pause: ['b11'], select: ['b10'], ok: ['b0'], retour: ['b1'], ...DIR }, // numérotation Linux/Android : A B C X Y Z L1 R1 L2 R2 Select Start
+  pc: { gaz: ['b7', 'b2'], frein: ['b6'], nitro: ['b3', 'b5'], derape: ['b1', 'b4'], replace: ['b0'], pause: ['b9'], select: ['b8'], ok: ['b2'], retour: ['b1'], ...DIR }, // vieux modèles USB à 12 boutons
 };
 export const ETAPES = [['gaz', 'le bouton pour ACCÉLÉRER'], ['frein', 'le bouton pour FREINER'], ['nitro', 'le bouton du NITRO'], ['derape', 'le bouton du DÉRAPAGE'], ['ok', 'le bouton pour VALIDER dans les menus'], ['pause', 'le bouton PAUSE'], ['gauche', 'la direction GAUCHE'], ['droite', 'la direction DROITE'], ['haut', 'la direction HAUT'], ['bas', 'la direction BAS']];
 const OPPOSE = { droite: 'gauche', bas: 'haut' }, SENS = { gauche: 1, droite: 1, haut: 1, bas: 1 };
@@ -42,6 +42,7 @@ export class Manette {
       this.on[k] = on; this.bordT = t; if (!on) continue; this.rep[k] = t + 420; if (!this.actif) { this.actif = true; this.onActif(true); } this.onAppui(k, false);
     }
   }
+  prend() { if (!this.actif) { this.actif = true; this.onActif(true); } }
   // Le clavier ou la télécommande reprend la main.
   laisse() { if (this.actif) { this.actif = false; this.onActif(false); } }
   // Certaines TV envoient aussi une touche de télécommande quand on appuie sur la manette : cette copie doit être ignorée.

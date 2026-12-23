@@ -51,12 +51,12 @@
     <button class="card" data-mode="traque"><em>2</em><h2>TRAQUE</h2><p>Motard de la police : percutez le fugitif ou collez à son sillage.</p><div class="rec">Record <b></b></div></button>
     <button class="card" data-mode="duel"><em>3</em><h2>DUEL</h2><p>Course de rue contre 5 rivaux. Les coups d’épaule sont permis.</p><div id="courses"></div><div class="rec">Record <b></b></div></button>
   </div>
-  <div class="niveaux" role="group" aria-label="Niveau de difficulté"></div>
+  <div id="ligne-bas"><div class="niveaux" role="group" aria-label="Niveau de difficulté"></div><button id="b-ecole" data-act="ecole">Entraînement <kbd class="kc">E</kbd><kbd class="km">Select</kbd></button></div>
   <div id="keys"></div>
   <div id="version"></div>
 </section>
 
-<section id="pause" class="screen hidden"><h2 class="neon">PAUSE</h2><div class="btns"><button data-act="resume">Reprendre <kbd>P</kbd></button><button data-act="restart">Recommencer <kbd>Entrée</kbd></button><button data-act="menu">Menu principal <kbd>⌫</kbd></button><button data-act="mute" id="b-mute">Couper le son <kbd>M</kbd></button></div><div id="keys2"></div></section>
+<section id="pause" class="screen hidden"><h2 class="neon">PAUSE</h2><div class="btns"><button data-act="resume">Reprendre <kbd>P</kbd></button><button data-act="restart">Recommencer <kbd>Entrée</kbd></button><button data-act="passer">Passer cette étape <kbd>N</kbd></button><button data-act="menu">Menu principal <kbd>⌫</kbd></button><button data-act="mute" id="b-mute">Couper le son <kbd>M</kbd></button><button data-act="aide" id="b-aide"></button></div><div id="keys2"></div></section>
 
 <section id="end" class="screen hidden"><div class="panel"><h2 class="neon" id="e-title"></h2><p id="e-detail"></p>
   <div id="e-score"><span class="lbl">SCORE</span><b></b></div><div id="e-rec"></div><dl id="e-stats"></dl>
