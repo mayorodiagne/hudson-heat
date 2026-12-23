@@ -5,7 +5,7 @@ import { AVX, STZ, BRIDGE, MEGA, CITY, EAST, PARK } from '../world/city.js';
 import { COURSES } from '../game/modes/duel.js';
 import { NIVEAUX, borneNiveau } from '../game/niveaux.js';
 import { stockage } from '../core/stockage.js';
-import { AIDE_TV } from './navtv.js';
+import { AIDE_TV, AIDE_MANETTE } from './navtv.js';
 
 const $ = (s) => document.querySelector(s);
 const nf = new Intl.NumberFormat('fr-FR');
@@ -26,7 +26,7 @@ export class Hud {
     this.txt = {}; this.arrowSvg = this.el.arrow.firstElementChild; this.hpI = this.el.hp.firstElementChild; this.warnI = this.el.warn.querySelector('i'); this.starEls = [...this.el.stars.children]; this.posB = this.el.pos.querySelector('b'); this.posS = this.el.pos.querySelector('sup');
     this.pops = Array.from({ length: 5 }, () => { const d = document.createElement('div'); d.append(document.createElement('span'), document.createElement('small')); this.el.pops.append(d); return d; }); this.popI = 0; this.n = 0; this.shown = 0;
     this.sel = 0; this.course = 0; COURSES.forEach((c, i) => { const s = document.createElement('span'); s.textContent = c.name; s.title = c.desc; s.dataset.course = i; this.el.courses.append(s); });
-    const kh = (a) => a.map(([k, t]) => `<div>${k} ${t}</div>`).join(''); this.setKeys = (touch) => { document.getElementById('keys').innerHTML = document.getElementById('keys2').innerHTML = kh(touch === 'tv' ? AIDE_TV : touch ? TKEYS : KEYS); }; this.setKeys(false); this.cadence = 2;
+    const kh = (a) => a.map(([k, t]) => `<div>${k} ${t}</div>`).join(''); this.setKeys = (touch) => { document.getElementById('keys').innerHTML = document.getElementById('keys2').innerHTML = kh(touch === 'manette' ? AIDE_MANETTE : touch === 'tv' ? AIDE_TV : touch ? TKEYS : KEYS); }; this.setKeys(false); this.cadence = 2;
     const niv = borneNiveau(stockage.get('niveau'));
     this.nivEls = [...document.querySelectorAll('.niveaux')]; for (const d of this.nivEls) d.innerHTML = '<span class="lbl">Difficulté</span>' + NIVEAUX.map((n, i) => `<button data-niveau="${i + 1}" title="${n.nom}">${i + 1}</button>`).join('') + '<b></b><kbd>N</kbd>';
     // classement permanent du DUEL : six lignes réutilisées
@@ -37,7 +37,7 @@ export class Hud {
   t(id, v) { if (this.txt[id] !== v) { this.txt[id] = v; this.el[id].textContent = v; } }
   cls(el, c, on) { if (el.classList.contains(c) !== on) el.classList.toggle(c, on); }
 
-  show(name) { for (const s of ['title', 'pause', 'end', 'son']) if (this.el[s]) this.cls(this.el[s], 'hidden', s !== name); this.cls(this.el.hud, 'hidden', name === 'title'); if (name === 'title') this.refreshRecords(); }
+  show(name) { for (const s of ['title', 'pause', 'end', 'son', 'manette']) if (this.el[s]) this.cls(this.el[s], 'hidden', s !== name); this.cls(this.el.hud, 'hidden', name === 'title'); if (name === 'title') this.refreshRecords(); }
   setNiveau(n) { this.niveau = n > 5 ? 1 : n < 1 ? 5 : n; stockage.set('niveau', this.niveau); for (const d of this.nivEls) { for (const b of d.querySelectorAll('button')) { const on = Number(b.dataset.niveau) === this.niveau; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } d.querySelector('b').textContent = NIVEAUX[this.niveau - 1].nom; } this.refreshRecords(); }
   refreshRecords() { for (const c of this.el.cards.children) { const r = records.get(c.dataset.mode, this.niveau); c.querySelector('.rec b').textContent = r ? nf.format(r) : 'à établir'; } }
   select(i) { this.sel = (i + 3) % 3; [...this.el.cards.children].forEach((c, k) => { c.classList.toggle('sel', k === this.sel); c.setAttribute('aria-selected', k === this.sel); }); this.setCourse(this.course); }

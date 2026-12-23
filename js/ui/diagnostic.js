@@ -2,6 +2,7 @@
 import { toucheTele } from '../core/input.js';
 import { VERSION } from '../core/version.js';
 import { TV } from '../core/plateforme.js';
+import { Manette } from '../core/manette.js';
 
 const infosGL = () => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return { v: 'WebGL 2 : ABSENT', r: '' }; const x = g.getExtension('WEBGL_debug_renderer_info'), r = g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); const p = g.getExtension('WEBGL_lose_context'); if (p) p.loseContext(); return { v: 'WebGL 2 : oui', r }; } catch (e) { return { v: 'WebGL 2 : erreur ' + e.message, r: '' }; } };
 const chrome = () => (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?';
@@ -34,4 +35,5 @@ export function pageTouches() {
     tb.replaceChildren(...L.map((x) => { const tr = document.createElement('tr'); if (x.type === 'keyup') tr.className = 'up'; for (const y of [x.no, x.type, x.kc, x.key, x.code, x.r, x.duree, x.nom]) cell(tr, y); return tr; }));
   };
   addEventListener('keydown', (e) => note(e, 'keydown')); addEventListener('keyup', (e) => note(e, 'keyup')); addEventListener('blur', () => bas.clear()); window.focus();
+  const man = document.createElement('div'); man.id = 't-manette'; bilan.after(man); setInterval(() => { const L = Manette.liste(); man.textContent = L.length ? L.map((g) => `Manette : ${g.id.slice(0, 50)} · ${g.mapping || 'non standard'} · ${g.buttons.length} boutons, pressés : ${g.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0).join(', ') || 'aucun'} · axes ${g.axes.map((x) => x.toFixed(1)).join(' ')}`).join(' | ') : 'Manette : aucune vue (appuyez sur un de ses boutons)'; }, 100);
 }

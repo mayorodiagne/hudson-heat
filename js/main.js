@@ -16,6 +16,7 @@ import { lightPhase } from './game/lights.js';
 import { clamp } from './core/util.js';
 import { installDebug } from './debug.js';
 import { TV, FPS, TOUCHES } from './core/plateforme.js';
+import { Manette } from './core/manette.js';
 import { VERSION } from './core/version.js';
 import { NavTV } from './ui/navtv.js';
 import { afficheFps, pageTouches } from './ui/diagnostic.js';
@@ -28,13 +29,16 @@ const ECO = [{ loin: 560, portee: 1, trafic: 72, part: 1 }, { loin: 380, portee:
 
 function boot() {
   const stage = new Stage(document.getElementById('c'), isTouch || TV ? 2 : 0, TV), city = buildCity(), game = new Game(city), view = buildCityMesh(stage.scene, city), dyn = new Dynamic(stage.scene, game, stage.cam), fx = new Effects(stage.scene, stage.cam);
-  const cam = new ChaseCam(stage.cam, city.w), attract = new Attract(stage.cam, city.w), hud = new Hud(game), audio = new Audio(TV), input = new Input();
-  const app = { stage, city, game, view, dyn, fx, cam, attract, hud, audio, input, screen: 'title', paused: false, manual: false, time: 0, acc: 0, lastMode: 'cavale', lastOpt: {} };
+  const cam = new ChaseCam(stage.cam, city.w), attract = new Attract(stage.cam, city.w), hud = new Hud(game), audio = new Audio(TV), input = new Input(), manette = (input.manette = new Manette());
+  const app = { stage, city, game, view, dyn, fx, cam, attract, hud, audio, input, manette, screen: 'title', paused: false, manual: false, time: 0, acc: 0, lastMode: 'cavale', lastOpt: {} };
   stage.onSize = (h, a) => fx.setSize(h, a, view.uH); dyn.preload(); stage.resize(); addEventListener('resize', () => stage.resize()); game.input = input; input.attach();
 
   stage.onEco = (n) => { const E = ECO[n]; stage.scene.fog.near = E.loin / 8; stage.scene.fog.far = E.loin; view.portee = dyn.portee = E.portee; game.traffic.limite = E.trafic; fx.setPart(E.part); hud.cadence = 3 + n; };
   document.getElementById('version').textContent = 'v' + VERSION;
   if (TV) { document.body.classList.add('tv'); input.tv = input.autoGas = true; hud.setKeys('tv'); hud.cadence = 3; app.nav = new NavTV(app); const k = () => document.documentElement.style.setProperty('--k', Math.min(innerHeight / 745, innerWidth / 1324).toFixed(4)); k(); addEventListener('resize', k); window.focus(); }
+
+  // Message court en bas de l'écran (TV et ordinateur).
+  const bulle = document.getElementById('tv-info'); let bulleT = 0; const annonce = (app.annonce = (x, ms = 5000) => { bulle.textContent = x; bulle.classList.remove('hidden'); clearTimeout(bulleT); bulleT = setTimeout(() => bulle.classList.add('hidden'), ms); });
 
   // ---------- événements de la simulation ----------
   game.listener = (type, x, y, z, p, o) => {
@@ -86,8 +90,20 @@ function boot() {
   app.pause = (on) => { if (app.screen !== 'play' || app.endR || app.paused === on) return; app.paused = on; hud.show(on ? 'pause' : 'play'); input.clear(); audio.duck(on); };
   app.mute = () => { audio.setMuted(!audio.muted); lblMute(); };
   const lblMute = () => { document.getElementById('b-mute').firstChild.textContent = audio.muted ? 'Activer le son ' : 'Couper le son '; }; lblMute();
-  app.son = () => { hud.show('son'); };
+  app.son = () => { hud.show('son'); }; app.reglageManette = () => { hud.show('manette'); };
   app.launch = (mode) => app.start(mode, { niveau: hud.niveau, ...(mode === 'duel' ? { course: hud.course } : {}) });
+
+  // ---------- manette ----------
+  manette.onAppui = (k, repete) => {
+    audio.unlock(); const d = input.dernier; if (!repete && d && !d.copie && (d.nom === k || (k === 'pause' && (d.nom === 'lecture' || d.nom === 'menu'))) && input.now() - d.t < 150) return; // la TV a déjà transmis ce bouton comme une touche
+    if (app.screen === 'play' && !app.paused) { if (k === 'pause') app.pause(true); else if (k === 'replace') game.manualRespawn(); return; }
+    if (TV) { if (app.nav.ecranNom === 'manette' || (k === 'retour' && app.screen === 'title')) return; const n = k === 'pause' ? (app.paused ? 'lecture' : 'ok') : k; if (['gauche', 'droite', 'haut', 'bas', 'ok', 'retour', 'lecture'].includes(n)) app.nav.touche(n); return; }
+    const a = { gauche: 'nav:left', droite: 'nav:right', haut: 'nav:up', bas: 'nav:down' }[k]; if (app.paused) { if (k === 'ok' || k === 'pause') app.pause(false); else if (k === 'retour') app.menu(); return; }
+    if (k === 'ok' || k === 'pause') input.onAction('enter'); else if (k === 'replace') input.onAction('key:KeyN'); else if (k === 'retour' && app.screen === 'end') app.menu(); else if (a && !repete) input.onAction(a);
+  };
+  manette.onActif = (on) => { hud.setKeys(on ? 'manette' : TV ? 'tv' : isTouch); document.body.classList.toggle('manette', on); };
+  manette.onBranche = () => { if (!TV || app.nav.ecranNom !== 'manette') annonce('Manette détectée.', 2500); };
+  manette.onPerdue = (servait) => { if (servait) { manette.onActif(false); app.pause(true); } annonce('Manette déconnectée.', 4000); };
 
   input.onAny = () => audio.unlock();
   input.onAction = (a) => {
@@ -109,7 +125,7 @@ function boot() {
     const nv = e.target.closest('[data-niveau]'); if (nv) { hud.setNiveau(Number(nv.dataset.niveau)); audio.ui(); nv.blur(); return; }
     const co = e.target.closest('#courses span'); if (co) { hud.select(2); hud.setCourse(Number(co.dataset.course)); audio.ui(); return; }
     const c = e.target.closest('.card'); if (c) { hud.select([...hud.el.cards.children].indexOf(c)); app.launch(c.dataset.mode); return; }
-    const b = e.target.closest('[data-act]'); if (!b) return; audio.ui(); ({ pause: () => app.pause(true), resume: () => app.pause(false), restart: app.restart, menu: app.menu, mute: app.mute, son: app.son, replace: () => { app.pause(false); game.manualRespawn(); } })[b.dataset.act]();
+    const b = e.target.closest('[data-act]'); if (!b) return; audio.ui(); ({ pause: () => app.pause(true), resume: () => app.pause(false), restart: app.restart, menu: app.menu, mute: app.mute, son: app.son, manette: app.reglageManette, replace: () => { app.pause(false); game.manualRespawn(); } })[b.dataset.act]();
   });
   for (const c of hud.el.cards.children) c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hud.select([...hud.el.cards.children].indexOf(c)); });
   if (isTouch) {
@@ -141,7 +157,7 @@ function boot() {
     app.acc += real * game.timeScale; let n = 0; while (app.acc >= DT && n < 6) { game.step(); app.acc -= DT; n++; } if (n >= 6) app.acc = 0; if (app.wantDemo) demo();
   };
   const loop = () => {
-    requestAnimationFrame(loop); const now = performance.now(), raw = (now - last) / 1000; last = now; if (app.manual) return; const real = Math.min(raw, 0.1);
+    requestAnimationFrame(loop); if (!app.manual) manette.update(input.now()); const now = performance.now(), raw = (now - last) / 1000; last = now; if (app.manual) return; const real = Math.min(raw, 0.1);
     app.simulate(real); app.renderFrame(real, clamp(app.acc / DT, 0, 1)); if (!app.paused) stage.monitor(raw);
     if (app.screen === 'play' && !app.paused && ++app.mt % 60 === 0) { const M = game.mode; audio.level(M.id === 'cavale' ? (M.stars >= 4 ? 3 : M.stars >= 2 ? 2 : 1) : M.id === 'traque' ? (M.level > 2 ? 3 : 2) : M.racers[0].lap >= M.C.laps - 1 ? 3 : 2); }
   }; app.mt = 0;

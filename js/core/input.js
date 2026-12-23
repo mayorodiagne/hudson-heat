@@ -26,13 +26,15 @@ export class Input {
     this.touch = { up: 0, down: 0, left: 0, right: 0, hand: 0, nitro: 0 };
     this.sim = { up: 0, down: 0, left: 0, right: 0, hand: 0, nitro: 0 };
     this.autoGas = false; this.onAction = () => {}; this.onAny = () => {};
-    this.tv = false; this.now = () => performance.now();
+    this.tv = false; this.manette = null; this.dernier = null; this.now = () => performance.now();
     this.tele = new Map();             // touche de télécommande -> { t0, vu, fin, rep, mort }
     this.multi = false; this.repete = false; this.vole = null; this.nitroFin = 0; this.derFin = 0; this.der0 = 0; this.vol = false;
   }
   attach(target = window) {
     target.addEventListener('keydown', (e) => {
       this.onAny();
+      this.dernier = { nom: toucheTele(e), code: e.keyCode, t: this.now() };
+      if (this.manette) { if (this.tv && this.manette.double(this.dernier.nom, this.dernier.t)) { this.dernier.copie = true; e.preventDefault(); return; } this.manette.laisse(); }
       if (this.tv && this._appui(e)) return;
       if (e.metaKey || e.ctrlKey) return;
       const code = codeDe(e), c = MAP[code];
@@ -78,6 +80,7 @@ export class Input {
     for (const c of this.held.values()) s[c] = 1;
     for (const k in s) if (this.touch[k] || this.sim[k]) s[k] = 1;
     if (this.tv) this._tele(s, grounded);
+    if (this.manette && this.manette.actif) { this.manette.pilote(out, grounded); return; }
     if (this.autoGas && grounded && !s.down) s.up = 1; // en l'air, le bouton GAZ sert au frontflip
     out.steer = s.right - s.left; out.throttle = s.up; out.brake = s.down; out.hand = s.hand; out.nitro = s.nitro;
   }
